@@ -1389,6 +1389,13 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
 .visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > figcaption {
   flex: 1;
   padding-block: 9px 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visual-v7 .gallery[data-ep01-gallery] > .reel-figure > figcaption {
+  padding-inline: 8px;
+  font-size: clamp(.75rem, 3.15vw, .875rem);
 }
 </style></head><body class="visual-v7"><aside class="desktop-rail" aria-label="HUXIAGO 章節導覽">
   <a class="rail-brand" href="#top"><span><strong><span class="logo-letter">H</span><span class="logo-letter">U</span><span class="logo-letter">X</span><span class="logo-letter">I</span><span class="logo-letter">A</span><span class="logo-letter">G</span><span class="logo-letter">O</span></strong><small>曼谷口袋名單 · Ep.01</small></span></a>

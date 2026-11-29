@@ -1742,6 +1742,13 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
 .visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > figcaption {
   flex: 1;
   padding-block: 9px 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visual-v7 .gallery[data-ep01-gallery] > .reel-figure > figcaption {
+  padding-inline: 8px;
+  font-size: clamp(.75rem, 3.15vw, .875rem);
 }
 
 /* EP.02 content exceptions layered over the production EP.01 stylesheet. */
