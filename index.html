@@ -1187,6 +1187,15 @@ html[lang="zh-Hans"] body.visual-v7 *::after{
     return element;
   }
 
+  function centerInGallery(figure) {
+    const gallery = figure.parentElement;
+    if (!gallery?.matches('.gallery')) return;
+    const bounds = gallery.getBoundingClientRect();
+    const card = figure.getBoundingClientRect();
+    const left = gallery.scrollLeft + card.left - bounds.left + (card.width - gallery.clientWidth) / 2;
+    gallery.scrollTo({ left, behavior: 'instant' });
+  }
+
   function move(video, target) {
     const playing = !video.paused;
     target.append(video);
@@ -1316,7 +1325,7 @@ html[lang="zh-Hans"] body.visual-v7 *::after{
     if (event.key === 'Escape' && !document.querySelector('dialog[open]')) active?.close();
   });
   window.huxVideoControls = {
-    icons, open, move,
+    icons, open, move, centerInGallery,
     isFloating: media => active?.media === media,
     close(media) { if (active?.media === media) active.close(); },
   };
@@ -1811,6 +1820,36 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
 /* A mounted player owns its control surface, including native iOS controls. */
 .visual-v7 .reel-figure > .reel-viewport:has(> video[controls], > iframe) > :is(.reel-origin, .reel-pip-launch) {
   display: none !important;
+}
+
+/* Match media and caption edges within an EP.01 photo-and-Reel gallery. */
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+  --hux-gallery-media-height: clamp(200px, 79vw, 470px);
+  align-items: stretch;
+  container-type: inline-size;
+}
+@supports (height: 1cqw) {
+  .visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+    --hux-gallery-media-height: min(91cqw, 470px);
+  }
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  scroll-snap-align: center;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > .reel-figure {
+  flex-basis: calc(var(--hux-gallery-media-height) * .5625 + 2px);
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > :is(img, .reel-viewport) {
+  flex: none;
+  height: var(--hux-gallery-media-height);
+  aspect-ratio: auto;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > figcaption {
+  flex: 1;
+  padding-block: 9px 11px;
 }
 </style></head><body class="visual-v7"><div id="hux-loading" role="status" aria-live="polite"><div class="loading-wordmark" role="img" aria-label="HUXIAGO"><span class="logo-letter" aria-hidden="true">H</span><span class="logo-letter" aria-hidden="true">U</span><span class="logo-letter" aria-hidden="true">X</span><span class="logo-letter" aria-hidden="true">I</span><span class="logo-letter" aria-hidden="true">A</span><span class="logo-letter" aria-hidden="true">G</span><span class="logo-letter" aria-hidden="true">O</span></div><small>曼谷口袋名單，準備出發</small><span class="loading-bar" aria-hidden="true"></span></div><aside class="desktop-rail" aria-label="HUXIAGO 章節導覽">
   <a class="rail-brand" href="#top"><span><strong><span class="logo-letter">H</span><span class="logo-letter">U</span><span class="logo-letter">X</span><span class="logo-letter">I</span><span class="logo-letter">A</span><span class="logo-letter">G</span><span class="logo-letter">O</span></strong><small>曼谷口袋名單 · Ep.01</small></span></a>
@@ -2564,7 +2603,7 @@ function useInlinePlay(figure,poster){
  const label=document.createElement('span');label.textContent='播放影片';play.append(label);
  if(poster){poster.alt='';placeholder.before(poster);figure.classList.add('ep01-gallery-reel')}
  placeholder.replaceWith(play);
- if(!figure.dataset.video)play.addEventListener('click',()=>load(figure).focus(),{once:true});
+ if(!figure.dataset.video)play.addEventListener('click',()=>{load(figure).focus({preventScroll:true});window.huxVideoControls.centerInGallery(figure)},{once:true});
 }
 for(const gallery of document.querySelectorAll('[data-ep01-gallery]')){
  const body=gallery.parentElement;
@@ -2621,7 +2660,7 @@ function load(figure){if(figure.classList.contains('is-loaded'))return;
 if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){load(entry.target);observer.unobserve(entry.target)}},{rootMargin:'150px'});document.querySelectorAll('.reel-figure:not(:has(.ep01-reel-play))').forEach(el=>observer.observe(el))}
 else document.querySelectorAll('.reel-figure:not(:has(.ep01-reel-play))').forEach(load);
 })();
-</script><script id="hux-directory-filter-v18">(()=>{const nav=document.querySelector('#toc');if(!nav)return;const buttons=[...nav.querySelectorAll('.toc-filters button')];const links=[...nav.querySelectorAll('.toc-list a[data-category]')];buttons.forEach(button=>button.addEventListener('click',()=>{const value=button.dataset.filter;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));links.forEach(a=>{a.hidden=value!=='全部'&&a.dataset.category!==value});}));})();</script><script id="hux-gallery-height-script-v20">(()=>{const galleries=[...document.querySelectorAll('details.card .gallery')];const nearest=(gallery)=>{const center=gallery.getBoundingClientRect().left+gallery.clientWidth/2;let best=null,distance=Infinity;for(const figure of gallery.children){if(figure.tagName!=='FIGURE')continue;const rect=figure.getBoundingClientRect(),gap=Math.abs(rect.left+rect.width/2-center);if(gap<distance){distance=gap;best=figure}}return best};const update=(gallery)=>{if(!gallery.closest('details[open]'))return;const figure=nearest(gallery);if(!figure)return;const size=figure.getBoundingClientRect().height;if(!size)return;const style=getComputedStyle(gallery);const extra=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+7;gallery.style.height=Math.ceil(size+extra)+'px'};galleries.forEach(gallery=>{let frame=0;const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(scrolling)defer();else update(gallery)})};let settleTimer=0,scrolling=false;const settle=()=>{clearTimeout(settleTimer);scrolling=false;schedule()};const defer=()=>{clearTimeout(settleTimer);settleTimer=setTimeout(settle,180)};gallery.addEventListener('scroll',()=>{scrolling=true;cancelAnimationFrame(frame);defer()},{passive:true});gallery.addEventListener('scrollend',settle,{passive:true});gallery.closest('details').addEventListener('toggle',schedule);gallery.querySelectorAll('img').forEach(img=>img.addEventListener('load',schedule,{once:true}));if('ResizeObserver'in window){const observer=new ResizeObserver(schedule);gallery.querySelectorAll('figure').forEach(f=>observer.observe(f))}if(gallery.closest('details[open]'))schedule()});window.addEventListener('resize',()=>galleries.forEach(update),{passive:true})})();</script><script id="hux-reel-pip-v21">(() => {
+</script><script id="hux-directory-filter-v18">(()=>{const nav=document.querySelector('#toc');if(!nav)return;const buttons=[...nav.querySelectorAll('.toc-filters button')];const links=[...nav.querySelectorAll('.toc-list a[data-category]')];buttons.forEach(button=>button.addEventListener('click',()=>{const value=button.dataset.filter;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));links.forEach(a=>{a.hidden=value!=='全部'&&a.dataset.category!==value});}));})();</script><script id="hux-gallery-height-script-v20">(()=>{const galleries=[...document.querySelectorAll('details.card .gallery')].filter(gallery=>!gallery.matches('[data-ep01-gallery]:has(> .reel-figure)'));const nearest=(gallery)=>{const center=gallery.getBoundingClientRect().left+gallery.clientWidth/2;let best=null,distance=Infinity;for(const figure of gallery.children){if(figure.tagName!=='FIGURE')continue;const rect=figure.getBoundingClientRect(),gap=Math.abs(rect.left+rect.width/2-center);if(gap<distance){distance=gap;best=figure}}return best};const update=(gallery)=>{if(!gallery.closest('details[open]'))return;const figure=nearest(gallery);if(!figure)return;const size=figure.getBoundingClientRect().height;if(!size)return;const style=getComputedStyle(gallery);const extra=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom)+7;gallery.style.height=Math.ceil(size+extra)+'px'};galleries.forEach(gallery=>{let frame=0;const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(scrolling)defer();else update(gallery)})};let settleTimer=0,scrolling=false;const settle=()=>{clearTimeout(settleTimer);scrolling=false;schedule()};const defer=()=>{clearTimeout(settleTimer);settleTimer=setTimeout(settle,180)};gallery.addEventListener('scroll',()=>{scrolling=true;cancelAnimationFrame(frame);defer()},{passive:true});gallery.addEventListener('scrollend',settle,{passive:true});gallery.closest('details').addEventListener('toggle',schedule);gallery.querySelectorAll('img').forEach(img=>img.addEventListener('load',schedule,{once:true}));if('ResizeObserver'in window){const observer=new ResizeObserver(schedule);gallery.querySelectorAll('figure').forEach(f=>observer.observe(f))}if(gallery.closest('details[open]'))schedule()});window.addEventListener('resize',()=>galleries.forEach(update),{passive:true})})();</script><script id="hux-reel-pip-v21">(() => {
   let active;
   function makeFrame(figure) {
     const frame = document.createElement('iframe');
@@ -3203,7 +3242,10 @@ sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:
         if (canal) manuallyPaused.add(figure);
         frame.pause();
       }
-      if (button.matches('.ep01-reel-play')) frame.focus({ preventScroll: true });
+      if (button.matches('.ep01-reel-play')) {
+        frame.focus({ preventScroll: true });
+        controls.centerInGallery(figure);
+      }
     }
     if (button.matches('.clip-sound')) {
       const frame = canalFrame(figure);

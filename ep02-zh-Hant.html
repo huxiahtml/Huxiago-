@@ -1714,6 +1714,36 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
   display: none !important;
 }
 
+/* Match media and caption edges within an EP.01 photo-and-Reel gallery. */
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+  --hux-gallery-media-height: clamp(200px, 79vw, 470px);
+  align-items: stretch;
+  container-type: inline-size;
+}
+@supports (height: 1cqw) {
+  .visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+    --hux-gallery-media-height: min(91cqw, 470px);
+  }
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  scroll-snap-align: center;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > .reel-figure {
+  flex-basis: calc(var(--hux-gallery-media-height) * .5625 + 2px);
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > :is(img, .reel-viewport) {
+  flex: none;
+  height: var(--hux-gallery-media-height);
+  aspect-ratio: auto;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > figcaption {
+  flex: 1;
+  padding-block: 9px 11px;
+}
+
 /* EP.02 content exceptions layered over the production EP.01 stylesheet. */
 .visual-v7 .ep02-text-thumb{display:grid;place-items:center;flex:none;background:#d5eff5;color:#233945;font-weight:800;font-size:1.2rem}
 .ep02-deal-photo{margin:8px 0 10px}
@@ -3202,6 +3232,15 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
     return element;
   }
 
+  function centerInGallery(figure) {
+    const gallery = figure.parentElement;
+    if (!gallery?.matches('.gallery')) return;
+    const bounds = gallery.getBoundingClientRect();
+    const card = figure.getBoundingClientRect();
+    const left = gallery.scrollLeft + card.left - bounds.left + (card.width - gallery.clientWidth) / 2;
+    gallery.scrollTo({ left, behavior: 'instant' });
+  }
+
   function move(video, target) {
     const playing = !video.paused;
     target.append(video);
@@ -3331,7 +3370,7 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
     if (event.key === 'Escape' && !document.querySelector('dialog[open]')) active?.close();
   });
   window.huxVideoControls = {
-    icons, open, move,
+    icons, open, move, centerInGallery,
     isFloating: media => active?.media === media,
     close(media) { if (active?.media === media) active.close(); },
   };
@@ -3547,7 +3586,10 @@ else bonusGallery.querySelectorAll('.reel-figure:not(.ep02-reel)').forEach(load)
         if (canal) manuallyPaused.add(figure);
         frame.pause();
       }
-      if (button.matches('.ep01-reel-play')) frame.focus({ preventScroll: true });
+      if (button.matches('.ep01-reel-play')) {
+        frame.focus({ preventScroll: true });
+        controls.centerInGallery(figure);
+      }
     }
     if (button.matches('.clip-sound')) {
       const frame = canalFrame(figure);

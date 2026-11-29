@@ -126,7 +126,10 @@
         if (canal) manuallyPaused.add(figure);
         frame.pause();
       }
-      if (button.matches('.ep01-reel-play')) frame.focus({ preventScroll: true });
+      if (button.matches('.ep01-reel-play')) {
+        frame.focus({ preventScroll: true });
+        controls.centerInGallery(figure);
+      }
     }
     if (button.matches('.clip-sound')) {
       const frame = canalFrame(figure);

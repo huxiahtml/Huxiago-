@@ -26,6 +26,15 @@
     return element;
   }
 
+  function centerInGallery(figure) {
+    const gallery = figure.parentElement;
+    if (!gallery?.matches('.gallery')) return;
+    const bounds = gallery.getBoundingClientRect();
+    const card = figure.getBoundingClientRect();
+    const left = gallery.scrollLeft + card.left - bounds.left + (card.width - gallery.clientWidth) / 2;
+    gallery.scrollTo({ left, behavior: 'instant' });
+  }
+
   function move(video, target) {
     const playing = !video.paused;
     target.append(video);
@@ -155,7 +164,7 @@
     if (event.key === 'Escape' && !document.querySelector('dialog[open]')) active?.close();
   });
   window.huxVideoControls = {
-    icons, open, move,
+    icons, open, move, centerInGallery,
     isFloating: media => active?.media === media,
     close(media) { if (active?.media === media) active.close(); },
   };

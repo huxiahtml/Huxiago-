@@ -1360,6 +1360,36 @@ html[lang="en"] .location-label[lang="en"] { display: inline; }
 .visual-v7 .reel-figure > .reel-viewport:has(> video[controls], > iframe) > :is(.reel-origin, .reel-pip-launch) {
   display: none !important;
 }
+
+/* Match media and caption edges within an EP.01 photo-and-Reel gallery. */
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+  --hux-gallery-media-height: clamp(200px, 79vw, 470px);
+  align-items: stretch;
+  container-type: inline-size;
+}
+@supports (height: 1cqw) {
+  .visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) {
+    --hux-gallery-media-height: min(91cqw, 470px);
+  }
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  scroll-snap-align: center;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > .reel-figure {
+  flex-basis: calc(var(--hux-gallery-media-height) * .5625 + 2px);
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > :is(img, .reel-viewport) {
+  flex: none;
+  height: var(--hux-gallery-media-height);
+  aspect-ratio: auto;
+}
+.visual-v7 .gallery[data-ep01-gallery]:has(> .reel-figure) > figure > figcaption {
+  flex: 1;
+  padding-block: 9px 11px;
+}
 </style></head><body class="visual-v7"><aside class="desktop-rail" aria-label="HUXIAGO 章節導覽">
   <a class="rail-brand" href="#top"><span><strong><span class="logo-letter">H</span><span class="logo-letter">U</span><span class="logo-letter">X</span><span class="logo-letter">I</span><span class="logo-letter">A</span><span class="logo-letter">G</span><span class="logo-letter">O</span></strong><small>曼谷口袋名單 · Ep.01</small></span></a>
   <p class="rail-note">台灣丈夫 x 泰國妻子<br>跟著小胡跟 Kik，探索最在地的曼谷風景。</p>
