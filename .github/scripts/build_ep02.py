@@ -7,8 +7,11 @@ import re
 from html import escape
 from pathlib import Path
 
+from localize_offline_guides import LocalizedHTML, payload
+
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "ep02/guide.css"
+DOWNLOAD_REVISION = "play-plus-cover-20261201"
 EP02_SHARE_IMAGE = "media/huxiago-share-ep02-cover.png"
 LOCALES = ("zh-Hant", "zh-Hans", "en")
 EP02_WEB_PATH = {"zh-Hant": "bkk-ep02-zh", "zh-Hans": "ep02-zh-Hans.html", "en": "ep02-en.html"}
@@ -473,7 +476,96 @@ def bonus_reels(donor, videos, sources, index, offline):
     ).replace(" ↗';", " " + arrow_icon() + "';")
 
 
-def issue_shell(donor, localized, lang, labels, count, offline, legacy_download):
+COVER_PATTERN = r'<header class="cover"[^>]*>.*?</header>'
+STYLE_PATTERN = r"<style\b[^>]*>.*?</style>"
+OFFLINE_STYLE_IDS = ("hux-offline-mobile-v31", "hux-offline-toc-v32", "hux-ep01-offline-gallery")
+
+
+def download_links(page, name, absolute):
+    href = ("https://huxiago.com/" if absolute else "") + name + "?v=" + DOWNLOAD_REVISION
+    return re.sub(r'(data-get-guide href=")[^"]*(" download=")[^"]+(")',
+                  lambda m: m[1] + escape(href, quote=True) + m[2] + escape(name, quote=True) + m[3],
+                  page)
+
+
+def language_link(episode, lang):
+    return f"https://huxiago.com/?lang={lang}" if episode == 1 else f"https://huxiago.com/{EP02_WEB_PATH[lang]}"
+
+
+def landing_cover(donor, lang, labels, count, episode, offline, download):
+    cover = extract(donor, COVER_PATTERN)
+    index = LOCALES.index(lang)
+    if index:
+        strings = payload(donor, "hux-language-data")["strings"]
+
+        def translate(value):
+            key = " ".join(value.strip().split())
+            return value.replace(value.strip(), strings[key][index - 1], 1) if key in strings else value
+
+        cover = LocalizedHTML(cover, translate).render()
+    title = ("台泰夫妻口袋名單，泰國指南 PLAY+，曼谷篇", "台泰夫妻口袋名单，泰国指南 PLAY+，曼谷篇",
+             "HUXIA MUST-DOS — THAILAND GUIDE PLAY+, Bangkok")[index]
+    cover = re.sub(r'(<h1 class="cover-title" aria-label=")[^"]+',
+                   lambda m: m[1] + escape(f"{title} Ep.{episode:02d}", quote=True), cover, count=1)
+    title_src = media_source(f"media/huxiago-title-{TITLE_ART[lang]}.svg", "image/svg+xml", offline)
+    hero_src = media_source("media/ea863e999767b920.webp", "image/webp", offline)
+    cover = re.sub(r'(<img class="cover-title-art" src=")[^"]+', lambda m: m[1] + title_src, cover, count=1)
+    cover = re.sub(r'(<div class="hero"><img [^>]*src=")[^"]+("[^>]*><span>)[^<]+',
+                   lambda m: m[1] + hero_src + m[2] + escape(labels["hero_badge"].format(count=count)), cover, count=1)
+    cover = re.sub(r'(<span class="cover-title-sub">)[^<]+', lambda m: m[1] + escape(labels["bangkok"]), cover, count=1)
+    cover = re.sub(r'(data-hux-lang="([^"]+)"[^>]+aria-pressed=")(?:true|false)',
+                   lambda m: m[1] + str(m[2] == lang).lower(), cover)
+    cover = re.sub(r'(data-hux-lang="([^"]+)")',
+                   lambda m: m[1] + f' data-hux-route="{language_link(episode, m[2])}"', cover)
+    picker = extract(cover, r'<span class="episode-picker"[^>]*>.*?</a></span></span>')
+    trigger = extract(picker, r'<button class="vol episode-trigger"[^>]*>.*?</button>')
+    trigger = trigger.replace("Ep.01 ", f"Ep.{episode:02d} ", 1)
+    label = ("選擇指南集數，目前為第", "选择指南集数，目前为第", "Choose an issue, current issue")[index]
+    trigger = re.sub(r'aria-label="[^"]+"', f'aria-label="{label} {episode}"', trigger, count=1)
+    menu_title, current = map(escape, labels["picker"])
+    choices = []
+    for number in (1, 2):
+        issue = f"<span><b>Ep.{number:02d}</b></span>"
+        if number == episode:
+            choices.append(f'<span class="episode-current">{issue}<em>{current}</em></span>')
+        else:
+            choices.append(f'<a class="episode-upcoming" href="{language_link(number, lang)}">{issue}</a>')
+    cover = cover.replace(picker, '<span class="episode-picker" translate="no">' + trigger +
+                          f'<span id="episode-menu" class="episode-menu" hidden><span class="episode-menu-title">{menu_title}</span>'
+                          + "".join(choices) + "</span></span>", 1)
+    return download_links(cover, download, offline).replace('\r\n', '\n')
+
+
+def offline_picker_script(donor):
+    return script(donor, "episode-picker-script")
+
+
+def offline_language_script():
+    return """<script id="hux-offline-language-links">
+document.querySelectorAll('.hux-language-switch button[data-hux-route]').forEach(button => {
+  if (button.getAttribute('aria-pressed') !== 'true') {
+    button.addEventListener('click', () => { location.href = button.dataset.huxRoute; });
+  }
+});
+</script>"""
+
+
+def offline_ep01(source, donor, lang, name, labels):
+    cover = extract(source, COVER_PATTERN)
+    source = source.replace(cover, landing_cover(donor, lang, labels, 12, 1, True, name), 1)
+    source = download_links(source, name, True)
+    keep = "".join(extract(source, rf'<style id="{style_id}">.*?</style>') for style_id in OFFLINE_STYLE_IDS)
+    donor_head = donor[:donor.index("</head>")]
+    css = "".join(re.findall(STYLE_PATTERN, donor_head, re.S))
+    source = re.sub(STYLE_PATTERN, "", source, flags=re.S)
+    source = source.replace("</head>", css + keep + "</head>", 1)
+    for script_id in ("v16-get-guide-script", "episode-picker-script", "hux-offline-language-links"):
+        source = re.sub(rf'<script id="{script_id}">.*?</script>', "", source, flags=re.S)
+    scripts = script(donor, "v16-get-guide-script") + offline_picker_script(donor) + offline_language_script()
+    return source.replace("</body>", scripts + "</body>", 1)
+
+
+def issue_shell(donor, localized, lang, labels, count, offline):
     download = f"HUXIAGO_Bangkok_EP02_{lang}.html"
     rail_pattern = r'<aside class="desktop-rail"[^>]*>.*?</aside>'
     rail = extract(localized, rail_pattern)
@@ -488,37 +580,8 @@ def issue_shell(donor, localized, lang, labels, count, offline, legacy_download)
                      lambda m: m[1] + links[m[2]] + m[3], nav)
         rail = rail.replace(localized_nav, localized_nav.split(">", 1)[0] + ">" + nav.split(">", 1)[1])
     rail = rail.replace("Ep.01", "Ep.02").replace(">12 ", f">{count} ")
-    cover = extract(localized, r'<header class="cover"[^>]*>.*?</header>').replace("Ep.01", "Ep.02")
-    cover = cover.replace("\r\n", "\n")
-    title_src = media_source(f"media/huxiago-title-{TITLE_ART[lang]}.svg", "image/svg+xml", offline)
-    hero_src = media_source("media/ea863e999767b920.webp", "image/webp", offline)
-    cover = re.sub(r'(<img class="cover-title-art") [^>]*src="[^"]+"',
-                   lambda m: f'{m[1]} src="{title_src}"', cover, count=1)
-    cover = re.sub(r'(<div class="hero"><img [^>]*src=")[^"]+("[^>]*><span>)[^<]+',
-                   lambda m: f'{m[1]}{hero_src}{m[2]}{escape(labels["hero_badge"].format(count=count))}',
-                   cover, count=1)
-    cover = re.sub(r'(<span class="cover-title-sub">)[^<]+',
-                   lambda m: m[1] + escape(labels["bangkok"]), cover, count=1)
-    if not offline:
-        language = extract(donor, r'<div class="hux-language-bar">.*?</div></div>')
-        language = re.sub(r'(data-hux-lang="([^"]+)"[^>]+aria-pressed=")(?:true|false)',
-                          lambda m: m[1] + str(m[2] == lang).lower(), language)
-        language = re.sub(r'(data-hux-lang="([^"]+)")',
-                          lambda m: m[1] + f' data-hux-route="{EP02_WEB_PATH[m[2]]}"', language)
-        kicker = extract(cover, r'<p class="kicker">.*?</p>')
-        cover = cover.replace(kicker, f'<div class="hux-cover-topbar">{kicker}{language}</div>', 1)
-        picker = extract(donor, r'<span class="episode-picker"[^>]*>.*?</a></span></span>')
-        picker = picker.replace('Ep.01 <svg', 'Ep.02 <svg', 1)
-        picker = re.sub(r' aria-label="[^"]+"', "", picker, count=1)
-        menu_title, current = map(escape, labels["picker"])
-        ep01 = f'<a class="episode-upcoming" href="index.html?lang={lang}"><span><b>Ep.01</b></span></a>'
-        active = f'<span class="episode-current"><span><b>Ep.02</b></span><em>{current}</em></span>'
-        picker = re.sub(r'(<span id="episode-menu"[^>]*>).*?</a></span></span>',
-                        lambda m: f'{m[1]}<span class="episode-menu-title">{menu_title}</span>{ep01}{active}</span></span>',
-                        picker, flags=re.S)
-        cover = cover.replace('<span class="vol">Ep.02</span>', picker, 1)
-    rail = rail.replace(f'href="" download="{legacy_download}"', f'href="{download}" download="{download}"')
-    cover = cover.replace(f'href="" download="{legacy_download}"', f'href="{download}" download="{download}"')
+    rail = download_links(rail, download, offline)
+    cover = landing_cover(donor, lang, labels, count, 2, offline, download)
     mobile_nav = extract(localized, r'<nav [^>]*class="pocket-nav"[^>]*>.*?</nav>')
     about = extract(localized, r'<section class="about-huxia"[^>]*>.*?</section>')
     if not offline:
@@ -651,14 +714,14 @@ def render_story(sections, deals, assets, index, offline, reel_sources):
     return "".join(parts)
 
 
-def render(data, deals, stories, galleries, locations, lang, offline, donor, localized, legacy_download):
+def render(data, deals, stories, galleries, locations, lang, offline, donor, localized):
     reel_sources = data.get("reel_sources", {})
     t = data["locales"][lang]
     ix = LOCALES.index(lang)
     labels = {**data["layout"][lang], "bangkok": data["labels"]["bangkok"][ix]}
     rail, cover, mobile_nav, about, back_top = issue_shell(
-        donor, localized, lang, labels, len(data["stops"]), offline, legacy_download)
-    css_source = localized if offline else donor
+        donor, localized, lang, labels, len(data["stops"]), offline)
+    css_source = donor
     css = "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", css_source, re.S | re.I))
     css += "\n" + CSS.read_text(encoding="utf-8-sig")
     css = "\n".join(line.rstrip() for line in css.splitlines())
@@ -691,10 +754,11 @@ def render(data, deals, stories, galleries, locations, lang, offline, donor, loc
         script(localized, "v12-share-positioning"),
         script(donor, "v15-rail-navigation"),
         "" if offline else script(donor, "hux-mobile-cta-motion-20261017").replace(".cover .acquire-button,.deal-yellow", ".cover .acquire-button"),
-        script(localized, "v16-get-guide-script").replace(legacy_download, f"HUXIAGO_Bangkok_EP02_{lang}.html"),
+        script(donor, "v16-get-guide-script"),
         motion,
         script(donor, "v22-draggable-share"),
-        "" if offline else script(donor, "episode-picker-script"),
+        script(donor, "episode-picker-script"),
+        offline_language_script() if offline else "",
     ))
     if not offline:
         scripts += "\n" + issue_analytics(donor, lang)
@@ -828,6 +892,8 @@ def build():
     index_path = ROOT / "index.html"
     index_original = index_path.read_bytes()
     donor = index_original.decode("utf-8")
+    previous_revision = payload(donor, "hux-guide-downloads")["version"]
+    donor = donor.replace(previous_revision, DOWNLOAD_REVISION)
     outputs = {"index.html": update_ep01(donor, deals, locations, titles, True, "zh-Hant").encode("utf-8")}
     ep01_files = {
         "zh-Hant": next(ROOT.glob("HUXIAGO_*_vol01.html")).name,
@@ -838,13 +904,17 @@ def build():
         source = (ROOT / name).read_bytes().decode("utf-8")
         if lang != "zh-Hant":
             source = source.replace("\r\n", "\n")
-        outputs[name] = update_ep01(source, deals, locations, titles, False, lang).encode("utf-8")
+        index = LOCALES.index(lang)
+        labels = {**data["layout"][lang], "bangkok": data["labels"]["bangkok"][index]}
+        prepared = update_ep01(source, deals, locations, titles, False, lang)
+        updated_donor = outputs["index.html"].decode("utf-8")
+        outputs[name] = offline_ep01(prepared, updated_donor, lang, name, labels).encode("utf-8")
     for lang, legacy_download in ep01_files.items():
         localized = outputs[legacy_download].decode("utf-8")
         for offline, name in ((False, f"ep02-{lang}.html"), (True, f"HUXIAGO_Bangkok_EP02_{lang}.html")):
             outputs[name] = render(
                 data, deals, stories, galleries, locations, lang, offline, outputs["index.html"].decode("utf-8"),
-                localized, legacy_download).encode("utf-8")
+                localized).encode("utf-8")
     # Serve the clean URL from a real asset, avoiding redirecting its backing page.
     outputs[f'{EP02_WEB_PATH["zh-Hant"]}.html'] = outputs["ep02-zh-Hant.html"].replace(b"\r\n", b"\n")
     manifest_path = ROOT / "site-files.json"

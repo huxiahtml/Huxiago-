@@ -1,12 +1,12 @@
 {
   "files": {
     "HUXIAGO_曼谷吃喝玩樂口袋名單_vol01.html": {
-      "bytes": 7102751,
-      "sha256": "b0df8c29800763c298a55837de63102ce203cb3097614554238b028c128209da"
+      "bytes": 7105154,
+      "sha256": "3b2d8d083bb08df2b91e7bcb33125827ab729614dc5b39e00e324f696fda1092"
     },
     "index.html": {
-      "bytes": 569314,
-      "sha256": "c8c62f22b7d445553d0437ee320a8dcb8ecde38b83ab886c1cdafb1b63c34fe0"
+      "bytes": 569326,
+      "sha256": "c2a0fab450e7ffe272be2f3ad88c4c83dfc2a76e98cf9342737aa5af4c4484da"
     },
     "media/06500c46b31b0262.webp": {
       "bytes": 92598,
@@ -705,36 +705,36 @@
       "sha256": "75aa2d26ceb68b8444bbc73af888cd5064130e91a0302a833d9791f1dcfa48a4"
     },
     "HUXIAGO_Bangkok_EP01_zh-Hans.html": {
-      "bytes": 7073056,
-      "sha256": "aeef10b0204fd622b90ae5fab18f71c966308ea2ee7d6d1ee240d30ac2d75c2b"
+      "bytes": 7103540,
+      "sha256": "15e49748b6de13430c56475d31aa6ec2d02368a6d2306de80b75f6c4c23c49f3"
     },
     "HUXIAGO_Bangkok_EP01_en.html": {
-      "bytes": 7061909,
-      "sha256": "a71a4205f679ead29d96f646fe2d6547d1244e073524e9e1bf0af964f79657db"
+      "bytes": 7092338,
+      "sha256": "1ced7837430745581cff3b6bd70d12756b6ef8cde8d39863a37aa946035f005f"
     },
     "ep02-zh-Hant.html": {
-      "bytes": 343242,
-      "sha256": "82d58ee12302cd902ef01fb5c0e7ecb883ea67ef04050dbccae5a69f6dd778f7"
+      "bytes": 343229,
+      "sha256": "3708bf702036696d3840cef352e0c0f56861bb1fb8532994afbaba4026ff6bbe"
     },
     "HUXIAGO_Bangkok_EP02_zh-Hant.html": {
-      "bytes": 20523512,
-      "sha256": "320c3ca40d53376746c47cae306f03cccdeadfb7f7e0f39b22105ba891355c20"
+      "bytes": 20547406,
+      "sha256": "ef1971b2425e001ae780852b1e6c11f79bf811172b8bc9535a7768bcc13803eb"
     },
     "ep02-zh-Hans.html": {
-      "bytes": 343271,
-      "sha256": "4f00ba2f6f0a81fae20088cd0c93be56e454b9cc0c392c269863d3bd89050bf0"
+      "bytes": 343268,
+      "sha256": "78f4ab3c228da5031e974e76110ab1b1c31d7f0e85fbba37e5c9dabcb27563d0"
     },
     "HUXIAGO_Bangkok_EP02_zh-Hans.html": {
-      "bytes": 20522434,
-      "sha256": "b856bb1f781f5d5d28cd156fb258abf98cd16b202b3600cff47c283a9931bf0a"
+      "bytes": 20546338,
+      "sha256": "cae8a50171741fa73443aa4c5acd46132fe55de57c8b9d47409958464f51a5bb"
     },
     "ep02-en.html": {
-      "bytes": 343198,
-      "sha256": "65d209b067e37c0b4e0092c3e910c31d25b61d59944fd66b2e22501908f53ba5"
+      "bytes": 343194,
+      "sha256": "1b99ec8b48385f2f759e43ac6cf8f1e76a0316bce75e950ab28c3aafbececfd7"
     },
     "HUXIAGO_Bangkok_EP02_en.html": {
-      "bytes": 20512335,
-      "sha256": "4177784688080cf2ea2ce0dfcb9aaba9678f890adfe5079d3ee6ad8ef86e55cb"
+      "bytes": 20536213,
+      "sha256": "cd933481668cb3043e3e77e23cfec2bca14de615336be4220957eed365c6a754"
     },
     "media/ep02-silq-awards.mp4": {
       "bytes": 433426,
@@ -1157,8 +1157,8 @@
       "sha256": "ad3c4f1b2dfcc7bdcb76e5b52d37a4f2496d5052d843f4f9e23392f28f1d5cc3"
     },
     "bkk-ep02-zh.html": {
-      "bytes": 342634,
-      "sha256": "376edeb26a13de80b4b7483a018ed954ba164eaa14aafb8bdeee21ec7429c175"
+      "bytes": 342623,
+      "sha256": "8df60b82dffe5fc04a83f66ef602cb9a1d8107465d955d6c9c9bfc125b681216"
     },
     "media/huxiago-share-ep01.jpg": {
       "bytes": 101289,
